@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Domain Tab Manager · 全屏视图</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body class="fullpage-body">
+  <div id="app" class="popup-root fullpage">
+    <header class="popup-header">
+      <div class="title-row">
+        <h1 class="title">按域名管理标签页 · 全屏视图</h1>
+        <div class="title-actions">
+          <button id="refreshBtn" class="icon-button" title="刷新列表">⟳</button>
+        </div>
+      </div>
+      <div class="toolbar-row">
+        <input id="searchInput" class="search-input" type="text" placeholder="搜索域名、标题或 URL" />
+        <label class="toolbar-item">
+          <input type="checkbox" id="onlySuggestedCheckbox" />
+          只显示建议关闭
+        </label>
+        <label class="toolbar-item">
+          <input type="checkbox" id="collapseWhitelistCheckbox" />
+          折叠白名单域
+        </label>
+        <label class="toolbar-item toolbar-sort">
+          排序
+          <select id="sortSelect" class="sort-select" title="域分组排序方式">
+            <option value="default">默认（黑名单置顶·数量降序）</option>
+            <option value="memoryDesc">总内存 从高到低</option>
+            <option value="memoryAsc">总内存 从低到高</option>
+            <option value="countDesc">标签数 从多到少</option>
+            <option value="countAsc">标签数 从少到多</option>
+            <option value="inactiveDesc">未活跃 从久到近</option>
+            <option value="inactiveAsc">未活跃 从近到久</option>
+            <option value="domainAsc">域名 A→Z</option>
+            <option value="domainDesc">域名 Z→A</option>
+          </select>
+        </label>
+      </div>
+      <div class="toolbar-row secondary">
+        <div class="toolbar-left">
+          <button id="selectAllBtn" class="btn">全选</button>
+          <button id="clearSelectionBtn" class="btn btn-secondary">取消全选</button>
+          <button id="closeSelectedBtn" class="btn btn-danger">关闭选中</button>
+        </div>
+        <div class="toolbar-right">
+          <button id="restoreLastSessionBtn" class="btn btn-secondary" title="恢复最近关闭的标签或窗口">撤销最近关闭</button>
+          <a id="openOptionsLink" href="#" class="link-button">设置</a>
+        </div>
+      </div>
+      <div id="statusBar" class="status-bar" aria-live="polite"></div>
+    </header>
+    <main id="groupsContainer" class="groups-container">
+      <!-- 域分组列表由 popup.js 动态渲染 -->
+    </main>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

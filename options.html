@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Domain Tab Manager 设置</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <div class="options-root">
+    <header class="options-header">
+      <h1>Domain Tab Manager 设置</h1>
+      <p class="subtitle">配置智能“建议关闭”规则、黑白名单与界面行为。</p>
+    </header>
+
+    <main>
+      <section class="section">
+        <h2>未活跃规则</h2>
+        <div class="field">
+          <label for="inactiveThreshold">未活跃阈值（分钟）</label>
+          <input id="inactiveThreshold" type="number" min="1" step="5" />
+          <p class="field-desc">超过该时间未活跃的标签（且非固定/非发声/非当前活动）将被标记为“建议关闭”。默认 60 分钟。</p>
+        </div>
+        <div class="field">
+          <label>
+            <input type="checkbox" id="enableInactiveRule" />
+            启用“长时间未活跃”建议关闭规则
+          </label>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>排除策略</h2>
+        <p class="section-desc">以下选项控制哪些标签永远不会被标记为“建议关闭”。</p>
+        <div class="field">
+          <label>
+            <input type="checkbox" id="excludePinned" />
+            排除固定标签（Pinned 标签）
+          </label>
+        </div>
+        <div class="field">
+          <label>
+            <input type="checkbox" id="excludeAudible" />
+            排除正在发声的标签
+          </label>
+        </div>
+        <div class="field">
+          <label>
+            <input type="checkbox" id="excludeActive" />
+            排除当前活动标签
+          </label>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>重复标签与黑名单规则</h2>
+        <div class="field">
+          <label>
+            <input type="checkbox" id="enableDuplicateRule" />
+            启用重复标签规则：同一 URL 打开多个标签时，保留 1 个，其余标记为“建议关闭”
+          </label>
+        </div>
+        <div class="field">
+          <label>
+            <input type="checkbox" id="enableBlacklistRule" />
+            启用黑名单规则：黑名单域的标签默认被标记为“建议关闭”（仍受排除策略影响）
+          </label>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>域名黑白名单</h2>
+        <div class="field">
+          <label for="whitelist">域名白名单</label>
+          <textarea id="whitelist" rows="4" placeholder="每行一个域名，例如：
+example.com
+intranet.mycompany.com"></textarea>
+          <p class="field-desc">白名单域的标签默认不会被标记为“建议关闭”，弹窗中也可选择默认折叠这些域。</p>
+        </div>
+        <div class="field">
+          <label for="blacklist">域名黑名单</label>
+          <textarea id="blacklist" rows="4" placeholder="每行一个域名，例如：
+news.example.com
+social.example.com"></textarea>
+          <p class="field-desc">黑名单域通常是不太重要或容易堆积的站点，如某些资讯站、社交站等。</p>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>界面行为</h2>
+        <div class="field">
+          <label>
+            <input type="checkbox" id="collapseWhitelistDomainsByDefault" />
+            弹窗中默认折叠白名单域分组
+          </label>
+        </div>
+        <div class="field">
+          <label>
+            <input type="checkbox" id="enableCloseSound" />
+            关闭标签时播放音效
+          </label>
+          <p class="field-desc">关闭成功后播放一个轻量的合成提示音，便于确认操作。</p>
+        </div>
+      </section>
+
+      <section class="section section-actions">
+        <button id="saveBtn" class="btn primary">保存设置</button>
+        <button id="resetBtn" class="btn">恢复默认</button>
+        <span id="statusText" class="status-text"></span>
+      </section>
+    </main>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>
