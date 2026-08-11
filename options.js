@@ -26,7 +26,7 @@ function showStatus(message, isError = false) {
   const el = $('statusText');
   if (!el) return;
   el.textContent = message || '';
-  el.style.color = isError ? '#c62828' : '#666';
+  el.classList.toggle('is-error', Boolean(message) && isError);
 }
 
 // 将域名数组渲染到 textarea（一行一个）

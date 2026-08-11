@@ -2,59 +2,74 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <title>Domain Tab Manager · 全屏视图</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Domain Tab Manager · 全屏工作台</title>
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body class="fullpage-body">
   <div id="app" class="popup-root fullpage">
     <header class="popup-header">
       <div class="title-row">
-        <h1 class="title">按域名管理标签页 · 全屏视图</h1>
+        <div class="brand-block">
+          <img class="brand-icon" src="icons/icon32.png" alt="" />
+          <div>
+            <span class="eyebrow">DOMAIN TAB MANAGER</span>
+            <h1 class="title">标签页工作台</h1>
+          </div>
+        </div>
         <div class="title-actions">
-          <button id="refreshBtn" class="icon-button" title="刷新列表">⟳</button>
+          <span class="view-label">全屏视图</span>
+          <button id="refreshBtn" class="icon-button refresh-button" type="button" title="刷新列表" aria-label="刷新列表">↻</button>
         </div>
       </div>
-      <div class="toolbar-row">
-        <input id="searchInput" class="search-input" type="text" placeholder="搜索域名、标题或 URL" />
-        <label class="toolbar-item">
-          <input type="checkbox" id="onlySuggestedCheckbox" />
-          只显示建议关闭
-        </label>
-        <label class="toolbar-item">
-          <input type="checkbox" id="collapseWhitelistCheckbox" />
-          折叠白名单域
-        </label>
-        <label class="toolbar-item toolbar-sort">
-          排序
-          <select id="sortSelect" class="sort-select" title="域分组排序方式">
-            <option value="default">默认（黑名单置顶·数量降序）</option>
-            <option value="memoryDesc">总内存 从高到低</option>
-            <option value="memoryAsc">总内存 从低到高</option>
-            <option value="countDesc">标签数 从多到少</option>
-            <option value="countAsc">标签数 从少到多</option>
-            <option value="inactiveDesc">未活跃 从久到近</option>
-            <option value="inactiveAsc">未活跃 从近到久</option>
-            <option value="domainAsc">域名 A→Z</option>
-            <option value="domainDesc">域名 Z→A</option>
-          </select>
-        </label>
+
+      <div class="summary-grid" aria-label="标签页概览">
+        <div class="summary-card"><span class="summary-label">标签页</span><strong id="totalTabsStat">—</strong></div>
+        <div class="summary-card"><span class="summary-label">域名组</span><strong id="totalDomainsStat">—</strong></div>
+        <div class="summary-card summary-card-alert"><span class="summary-label">建议收拢</span><strong id="suggestedTabsStat">—</strong></div>
       </div>
-      <div class="toolbar-row secondary">
-        <div class="toolbar-left">
-          <button id="selectAllBtn" class="btn">全选</button>
-          <button id="clearSelectionBtn" class="btn btn-secondary">取消全选</button>
-          <button id="closeSelectedBtn" class="btn btn-danger">关闭选中</button>
+
+      <div class="control-deck">
+        <div class="search-shell">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="searchInput" class="search-input" type="search" placeholder="搜索域名、标题或 URL" autocomplete="off" />
+          <span class="search-shortcut" aria-hidden="true">⌘ K</span>
         </div>
-        <div class="toolbar-right">
-          <button id="restoreLastSessionBtn" class="btn btn-secondary" title="恢复最近关闭的标签或窗口">撤销最近关闭</button>
+        <div class="filter-row">
+          <label class="filter-chip"><input type="checkbox" id="onlySuggestedCheckbox" /><span>只看建议关闭</span></label>
+          <label class="filter-chip"><input type="checkbox" id="collapseWhitelistCheckbox" /><span>折叠白名单</span></label>
+          <label class="sort-shell">
+            <span class="sr-only">排序方式</span>
+            <select id="sortSelect" class="sort-select" title="域分组排序方式">
+              <option value="default">智能排序</option>
+              <option value="memoryDesc">内存：高到低</option>
+              <option value="memoryAsc">内存：低到高</option>
+              <option value="countDesc">标签数：多到少</option>
+              <option value="countAsc">标签数：少到多</option>
+              <option value="inactiveDesc">未活跃：久到近</option>
+              <option value="inactiveAsc">未活跃：近到久</option>
+              <option value="domainAsc">域名：A → Z</option>
+              <option value="domainDesc">域名：Z → A</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <div class="action-group">
+          <button id="selectAllBtn" class="btn btn-secondary" type="button">全选可见</button>
+          <button id="clearSelectionBtn" class="btn btn-ghost" type="button">清空</button>
+          <button id="closeSelectedBtn" class="btn btn-danger" type="button"><span id="closeSelectedLabel">关闭选中</span></button>
+        </div>
+        <div class="action-group action-group-end">
+          <button id="restoreLastSessionBtn" class="btn btn-ghost" type="button" title="恢复最近关闭的标签或窗口">撤销关闭</button>
           <a id="openOptionsLink" href="#" class="link-button">设置</a>
         </div>
       </div>
       <div id="statusBar" class="status-bar" aria-live="polite"></div>
     </header>
-    <main id="groupsContainer" class="groups-container">
-      <!-- 域分组列表由 popup.js 动态渲染 -->
-    </main>
+
+    <main id="groupsContainer" class="groups-container" aria-live="polite"></main>
   </div>
   <script src="popup.js"></script>
 </body>

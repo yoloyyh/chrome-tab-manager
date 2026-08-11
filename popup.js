@@ -13,6 +13,12 @@ const state = {
   sortBy: 'default'     // 当前排序方式
 };
 
+const SUGGESTION_REASON_LABELS = {
+  duplicate: '重复',
+  inactive: '长时闲置',
+  blacklist: '黑名单'
+};
+
 // --- 工具：格式化字节数为人类可读的字符串 ---
 function formatBytes(bytes) {
   if (typeof bytes !== 'number' || !isFinite(bytes) || bytes <= 0) return '-';
@@ -20,6 +26,30 @@ function formatBytes(bytes) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+function updateSummary() {
+  const totalTabs = state.groups.reduce((sum, group) => sum + group.tabs.length, 0);
+  const suggestedTabs = state.groups.reduce((sum, group) => sum + group.suggestedCloseCount, 0);
+  const values = {
+    totalTabsStat: totalTabs,
+    totalDomainsStat: state.groups.length,
+    suggestedTabsStat: suggestedTabs
+  };
+  Object.entries(values).forEach(([id, value]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = String(value);
+  });
+}
+
+function updateSelectionState() {
+  const selectedCount = state.selectedTabIds.size;
+  const closeButton = document.getElementById('closeSelectedBtn');
+  const closeLabel = document.getElementById('closeSelectedLabel');
+  const clearButton = document.getElementById('clearSelectionBtn');
+  if (closeLabel) closeLabel.textContent = selectedCount ? `关闭选中 · ${selectedCount}` : '关闭选中';
+  if (closeButton) closeButton.disabled = selectedCount === 0;
+  if (clearButton) clearButton.disabled = selectedCount === 0;
 }
 
 // --- 工具：播放一个简短的“关闭”音效（Web Audio API 合成） ---
@@ -81,6 +111,37 @@ function domainToInitial(domain) {
   return ch.toUpperCase();
 }
 
+function loadCollapsedDomains() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('dtm_collapsedDomains') || '[]');
+    state.collapsedDomains = new Set(Array.isArray(saved) ? saved : []);
+  } catch (error) {
+    state.collapsedDomains = new Set();
+  }
+}
+
+function saveCollapsedDomains() {
+  try {
+    localStorage.setItem('dtm_collapsedDomains', JSON.stringify(Array.from(state.collapsedDomains)));
+  } catch (error) {
+    // 本地存储不可用时保持当前会话状态即可
+  }
+}
+
+function activateTab(tab) {
+  if (!tab || typeof tab.id !== 'number') return;
+  chrome.tabs.update(tab.id, { active: true }, () => {
+    if (chrome.runtime.lastError) {
+      setStatus('无法切换到该标签页。', true);
+      return;
+    }
+    if (typeof tab.windowId === 'number' && chrome.windows && chrome.windows.update) {
+      chrome.windows.update(tab.windowId, { focused: true });
+    }
+    if (!document.body.classList.contains('fullpage-body')) window.close();
+  });
+}
+
 // --- 工具：获取当前所有标签的内存数据 ---
 function fetchMemoryForCurrentTabs() {
   const tabIds = [];
@@ -100,7 +161,8 @@ function setStatus(message, isError = false) {
   const statusBar = document.getElementById('statusBar');
   if (!statusBar) return;
   statusBar.textContent = message || '';
-  statusBar.style.color = isError ? '#c62828' : '#666';
+  statusBar.classList.toggle('is-error', Boolean(message) && isError);
+  statusBar.classList.toggle('is-success', Boolean(message) && !isError);
 }
 
 // 从后台请求最新的分组数据
@@ -132,6 +194,7 @@ function fetchGroups() {
     }
 
     renderGroups();
+    updateSummary();
     setStatus('');
     // 异步拉取每个 tab 的内存使用情况（受限页面会返回 null）
     fetchMemoryForCurrentTabs();
@@ -234,12 +297,15 @@ function renderGroups() {
   const container = document.getElementById('groupsContainer');
   if (!container) return;
   container.innerHTML = '';
+  updateSelectionState();
 
   const visibleGroups = getVisibleGroups();
   if (!visibleGroups.length) {
     const empty = document.createElement('div');
     empty.className = 'empty-state';
-    empty.textContent = '当前没有匹配的标签页。';
+    empty.textContent = state.searchText || state.onlySuggested
+      ? '没有符合当前筛选条件的标签页。'
+      : '暂时没有可管理的标签页。';
     container.appendChild(empty);
     return;
   }
@@ -260,6 +326,10 @@ function renderGroups() {
     const isCollapsedByUser = state.collapsedDomains.has(group.domain);
     const isCollapsedByWhitelist = state.collapseWhitelist && group.isWhitelisted;
     const isCollapsed = isCollapsedByUser || isCollapsedByWhitelist;
+    headerEl.tabIndex = 0;
+    headerEl.setAttribute('role', 'button');
+    headerEl.setAttribute('aria-expanded', String(!isCollapsed));
+    headerEl.setAttribute('aria-label', `${group.domain}，${isCollapsed ? '展开' : '折叠'}分组`);
     toggleIcon.textContent = isCollapsed ? '▶' : '▼';
 
     // 彩色 favicon 色块，让每个域名一眼可辨
@@ -364,13 +434,22 @@ function renderGroups() {
     headerEl.appendChild(headerRight);
 
     // 点击整个 header 折叠/展开域
-    headerEl.addEventListener('click', () => {
+    const toggleGroup = () => {
       if (state.collapsedDomains.has(group.domain)) {
         state.collapsedDomains.delete(group.domain);
       } else {
         state.collapsedDomains.add(group.domain);
       }
+      saveCollapsedDomains();
       renderGroups();
+    };
+    headerEl.addEventListener('click', toggleGroup);
+    headerEl.addEventListener('keydown', (event) => {
+      if (event.target !== headerEl) return;
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        toggleGroup();
+      }
     });
 
     const bodyEl = document.createElement('div');
@@ -382,6 +461,9 @@ function renderGroups() {
     group.tabs.forEach((tab) => {
       const tabEl = document.createElement('div');
       tabEl.className = 'tab-item';
+      tabEl.tabIndex = 0;
+      tabEl.setAttribute('role', 'button');
+      tabEl.setAttribute('aria-label', `切换到标签页：${tab.title}`);
       if (tab.suggestedClose) {
         tabEl.classList.add('suggested');
       }
@@ -391,12 +473,15 @@ function renderGroups() {
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
       checkbox.checked = state.selectedTabIds.has(tab.id);
+      checkbox.setAttribute('aria-label', `选择标签页：${tab.title}`);
+      checkbox.addEventListener('click', (e) => e.stopPropagation());
       checkbox.addEventListener('change', (e) => {
         if (e.target.checked) {
           state.selectedTabIds.add(tab.id);
         } else {
           state.selectedTabIds.delete(tab.id);
         }
+        updateSelectionState();
       });
       checkboxWrapper.appendChild(checkbox);
 
@@ -406,10 +491,12 @@ function renderGroups() {
       const titleEl = document.createElement('div');
       titleEl.className = 'tab-title';
       titleEl.textContent = tab.title;
+      titleEl.title = tab.title;
 
       const urlEl = document.createElement('div');
       urlEl.className = 'tab-url';
       urlEl.textContent = tab.url;
+      urlEl.title = tab.url;
 
       mainEl.appendChild(titleEl);
       mainEl.appendChild(urlEl);
@@ -441,10 +528,15 @@ function renderGroups() {
       badges.className = 'tab-badges';
 
       if (tab.suggestedClose) {
-        const badge = document.createElement('span');
-        badge.className = 'badge badge-suggested';
-        badge.textContent = '建议关闭';
-        badges.appendChild(badge);
+        const reasons = Array.isArray(tab.suggestionReasons) && tab.suggestionReasons.length
+          ? tab.suggestionReasons
+          : ['inactive'];
+        reasons.forEach((reason) => {
+          const badge = document.createElement('span');
+          badge.className = 'badge badge-suggested';
+          badge.textContent = SUGGESTION_REASON_LABELS[reason] || '建议关闭';
+          badges.appendChild(badge);
+        });
       }
       if (tab.pinned) {
         const badge = document.createElement('span');
@@ -468,6 +560,7 @@ function renderGroups() {
       const closeBtn = document.createElement('button');
       closeBtn.className = 'btn-close-tab';
       closeBtn.textContent = '关闭';
+      closeBtn.setAttribute('aria-label', `关闭标签页：${tab.title}`);
       closeBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         closeTabs([tab.id]);
@@ -480,6 +573,14 @@ function renderGroups() {
       tabEl.appendChild(mainEl);
       tabEl.appendChild(actionsCol);
       tabEl.appendChild(metaEl);
+      tabEl.addEventListener('click', () => activateTab(tab));
+      tabEl.addEventListener('keydown', (event) => {
+        if (event.target !== tabEl) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          activateTab(tab);
+        }
+      });
 
       bodyEl.appendChild(tabEl);
     });
@@ -604,6 +705,20 @@ function bindToolbarEvents() {
       state.searchText = e.target.value || '';
       renderGroups();
     });
+    document.addEventListener('keydown', (event) => {
+      const isShortcut = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k';
+      if (isShortcut) {
+        event.preventDefault();
+        searchInput.focus();
+        searchInput.select();
+      }
+      if (event.key === 'Escape' && document.activeElement === searchInput) {
+        searchInput.value = '';
+        state.searchText = '';
+        searchInput.blur();
+        renderGroups();
+      }
+    });
   }
 
   if (onlySuggestedCheckbox) {
@@ -705,6 +820,8 @@ function bindToolbarEvents() {
 
 // 初始化入口
 window.addEventListener('DOMContentLoaded', () => {
+  loadCollapsedDomains();
   bindToolbarEvents();
+  updateSelectionState();
   fetchGroups();
 });
